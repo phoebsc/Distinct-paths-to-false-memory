@@ -1,0 +1,69 @@
+```{r}
+# Experiment 3 validation: human-human vs human-AI agreement on Pieman forced-choice recall labels
+# Unfiltered data (no confidence weighting or thresholding) from data_analysis_experiment_3_final.ipynb
+library(ggplot2)
+library(dplyr)
+library(scales)
+
+title_size <- 8
+x_text_size <- 6.5
+label_size <- 7
+legend_text_size <- 7
+annotation_size <- 6 * 0.3528
+annotation_vertical <- -1
+error_line <- 0.3
+line_thickness <- 0.3
+response_labels_fc = c('Confabulation','Factual error')
+
+# Unfiltered values from Experiment 3 (Pieman forced-choice, 3 expert raters)
+# Source: bootstrap grid "No filter" rows in data_analysis_experiment_3_final.ipynb
+#   Confabulation trials (n=21): H-H = 0.746 [0.587, 0.873], AI-H = 0.667 [0.508, 0.825]
+#   Factual-error trials (n=28): H-H = 0.810 [0.690, 0.905], AI-H = 0.607 [0.440, 0.762]
+data_fc <- data.frame(
+  Task = rep(c("Forced-choice Task"), each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_fc, times = 2),
+  Agreement = c(0.746, 0.810, 0.667, 0.607),
+  Ymin      = c(0.587, 0.690, 0.508, 0.440),
+  Ymax      = c(0.873, 0.905, 0.825, 0.762)
+)
+
+data_fc <- data_fc %>%
+  mutate(
+    Comparison = factor(Comparison, levels = c("Inter-subject", "Subject-AI")),
+    Type       = factor(Type,       levels = response_labels_fc)
+  )
+
+p1 = ggplot(data_fc, aes(x = Type, y = Agreement, fill = Comparison)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_errorbar(aes(ymin = Ymin, ymax = Ymax),
+                position = position_dodge(width = 0.8),
+                width = 0.2,
+                size = error_line) +
+  facet_wrap(~Task, scales = "free_x") +
+  scale_y_continuous(limits = c(0, 1), labels = number_format(accuracy = 0.01), expand = c(0,0)) +
+  scale_fill_manual(values = c(
+    'Inter-subject' = "#495057",
+    'Subject-AI'    = "#adb5bd"
+  )) +
+  labs(x = NULL, y = "Agreement") +
+  theme_classic() +
+  theme(
+    axis.text.x      = element_text(size = label_size),
+    axis.text.y      = element_text(size = x_text_size),
+    axis.title.y     = element_text(size = label_size),
+    legend.title     = element_blank(),
+    legend.text      = element_text(size = legend_text_size),
+    strip.background = element_blank(),
+    strip.text       = element_text(size = title_size),
+    legend.position  = "none",
+    axis.line  = element_line(linewidth = line_thickness),
+    axis.ticks = element_line(linewidth = line_thickness)
+  )
+p1
+```
+
+```{r}
+ggsave(plot = p1, width = 1.85, height = 1.9, dpi = 300, device = "svg",
+       filename = here::here("reviews/figures/validation_exp3.svg"))
+```

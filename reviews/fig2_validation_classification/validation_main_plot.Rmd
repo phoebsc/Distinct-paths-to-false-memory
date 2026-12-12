@@ -1,0 +1,203 @@
+```{r}
+# The open-ended shows two correct/incorrect bars; comprehension shows two confab/factual bars
+library(ggplot2)
+library(dplyr)
+library(scales)  # for number formatting
+library(patchwork)
+
+title_size <- 8
+x_text_size <- 6.5
+label_size <- 7
+legend_text_size <-7
+annotation_size <- 6 * 0.3528
+annotation_vertical <- -1
+error_line <- 0.3
+line_thickness <- 0.3
+response_labels_open = c('Correct','False')
+response_labels_comp = c('Factual error','Confabulation')
+
+# Updated data with zero bars for "correct respon." in Comprehension Task
+data_open <- data.frame(
+  Task = rep(c("Open-ended Task"), each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep( response_labels_open, times = 2),
+  Agreement = c(0.615,0.604,0.708,0.662),
+  Error = c(0.042,0.031,0.047,0.058)
+)
+
+data_comp <- data.frame(
+  Task = rep(c("Comprehension Task"), each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep( response_labels_comp, times = 2),
+  Agreement = c(0.811,0.751,0.779,0.674),
+  Error = c(0.037,0.07,0.06,0.126)
+)
+data <- bind_rows(data_open, data_comp)
+
+# --- 3. Factor levels & labels ----
+
+data_open <- data_open %>%
+  mutate(
+    Comparison = factor(Comparison, levels = c("Inter-subject", "Subject-AI")),
+    Type       = factor(Type,      levels = c(response_labels_open, response_labels_comp))
+  )
+data_comp <- data_comp %>%
+  mutate(
+    Comparison = factor(Comparison, levels = c("Inter-subject", "Subject-AI")),
+    Type       = factor(Type,      levels = c(response_labels_open, response_labels_comp))
+  )
+
+# --- 4. Plot with error bars ----
+
+p1 = ggplot(data_open, aes(x = Type, y = Agreement, fill = Comparison)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_errorbar(aes(ymin = Agreement - Error,
+                    ymax = Agreement + Error),
+                position = position_dodge(width = 0.8),
+                width = 0.2,
+                size = error_line) +
+  # geom_text(aes(label = number(Agreement, accuracy = 0.01)),
+  #           position = position_dodge(width = 0.8),
+  #           vjust    = annotation_vertical,
+  #           size     = annotation_size) +
+  facet_wrap(~Task, scales = "free_x") +
+  scale_y_continuous(limits = c(0, 1), labels = number_format(accuracy = 0.01), expand = c(0,0)) +
+  scale_fill_manual(values = c(
+    'Inter-subject'         = "#495057",
+    'Subject-AI'           = "#adb5bd"
+  )) +
+  labs(x = NULL, y = "Agreement") +
+  theme_classic() +
+  theme(
+    axis.text.x      = element_text(size = label_size),
+    axis.text.y      = element_text(size = x_text_size),
+    axis.title.y     = element_text(size = label_size),
+    legend.title     = element_blank(),
+    legend.text      = element_text(size = legend_text_size),
+    strip.background = element_blank(),
+    strip.text       = element_text(size = title_size),
+    legend.position  = "none",
+    axis.line = element_line(linewidth = line_thickness),
+    axis.ticks = element_line(linewidth = line_thickness) 
+  )
+
+p2 = ggplot(data_comp, aes(x = Type, y = Agreement, fill = Comparison)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_errorbar(aes(ymin = Agreement - Error,
+                    ymax = Agreement + Error),
+                position = position_dodge(width = 0.8),
+                width = 0.2,
+                size = error_line) +
+  # geom_text(aes(label = number(Agreement, accuracy = 0.01)),
+  #           position = position_dodge(width = 0.8),
+  #           vjust    = annotation_vertical,
+  #           size     = annotation_size) +
+  facet_wrap(~Task, scales = "free_x") +
+  scale_y_continuous(limits = c(0, 1), labels = number_format(accuracy = 0.01), expand = c(0,0)) +
+  scale_fill_manual(values = c(
+    'Inter-subject'         = "#495057",
+    'Subject-AI'           = "#adb5bd"
+  )) +
+  labs(x = NULL, y = "Agreement") +
+  theme_classic() +
+  theme(
+    axis.text.x      = element_text(size = label_size),
+    axis.text.y      = element_text(size = x_text_size),
+    axis.title.y     = element_text(size = label_size),
+    strip.background = element_blank(),
+    strip.text       = element_text(size = title_size),
+    legend.position  = "none" ,
+    axis.line = element_line(linewidth = line_thickness),
+    axis.ticks = element_line(linewidth = line_thickness) 
+  )
+p_combine = p1+p2
+p_combine
+```
+
+```{r}
+ggsave(plot = p_combine, width = 3.7, height = 1.9, dpi = 300,device = "svg", filename = here::here("figures/svg/validation.svg"))
+```
+
+# version of shared y axis
+```{r}
+
+title_size <- 8
+x_text_size <- 6.5
+label_size <- 7
+annotation_size <- 6 * 0.3528
+annotation_vertical <- -1
+error_line <- 0.3
+response_labels_open = c('correct','false')
+response_labels_comp = c('factual error','confabulation')
+
+# Updated data with zero bars for "correct respon." in Comprehension Task
+data_open <- data.frame(
+  Task = rep(c("Open-ended Task"), each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep( response_labels_open, times = 2),
+  Agreement = c(0.595,0.626,0.648,0.718),
+  Error = c(0.016,0.018,0.027,0.023)
+)
+
+data_comp <- data.frame(
+  Task = rep(c("Comprehension Task"), each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep( response_labels_comp, times = 2),
+  Agreement = c(0.811,0.751,0.779,0.674),
+  Error = c(0.018,0.038,0.031,0.059)
+)
+data <- bind_rows(data_comp,data_open)
+
+# --- 3. Factor levels & labels ----
+
+data <- data %>%
+  mutate(
+    Comparison = factor(Comparison, levels = c("Inter-subject", "Subject-AI")),
+    Type       = factor(Type,      levels = c(response_labels_open, response_labels_comp)),
+    Task = factor(Task,
+                  levels = c("Open-ended Task", "Comprehension Task")),
+  )
+
+
+# --- 4. Plot with error bars ----
+
+p = ggplot(data, aes(x = Comparison, y = Agreement, fill = Type)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_errorbar(aes(ymin = Agreement - Error,
+                    ymax = Agreement + Error),
+                position = position_dodge(width = 0.8),
+                width = 0.2,
+                size = error_line) +
+  # geom_text(aes(label = number(Agreement, accuracy = 0.01)),
+  #           position = position_dodge(width = 0.8),
+  #           vjust    = annotation_vertical,
+  #           size     = annotation_size) +
+  facet_wrap(~Task, scales = "free_x") +
+scale_y_continuous(
+  limits = c(0, 1),
+  breaks = c(0, 0.25, 0.5, 0.75, 1),
+  labels = scales::number_format(accuracy = 0.01)
+)+  scale_fill_manual(values = c(
+    'correct trials'         = "#deb955",
+    'false trials'           = "#9e6491",
+    'factual error trials'   = "#9da5c9",
+    'confabulation trials'   = "#C0868C"
+  )) +
+  labs(x = NULL, y = "Agreement") +
+  theme_classic() +
+  theme(
+    axis.text.x      = element_text(size = label_size),
+    axis.text.y      = element_text(size = x_text_size),
+    axis.title.y     = element_text(size = label_size),
+    strip.background = element_blank(),
+    strip.text       = element_text(size = title_size),
+    legend.position  = "none",
+    text       = element_text(color = "black"),   # all text
+    axis.ticks = element_line(color = "black")
+  )
+p_combine=p
+```
+
+```{r}
+ggsave(plot = p, width = 3.7, height = 1.9, dpi = 300,device = "svg", filename = here::here("figures/svg/validation_sharedy2.svg"))
+```

@@ -1,106 +1,76 @@
-# Repository Overview
----
-This repository implements the analysis pipeline for paper [Distinct paths to false memory revealed in hundreds of narrative recalls](https://osf.io/sfqea_v1).
+# Distinct paths to false memory
 
-Human data used for analysis are hosted separately on the [OSF repo](https://osf.io/cmxae/).
+Analysis pipeline for [*Distinct paths to false memory revealed in hundreds of narrative recalls*](https://osf.io/sfqea_v1) (Chen, Raccah, Vo, Poeppel, Gureckis). All human data referenced here (behavioral JSONs, verbatim recall transcripts) live on the [OSF project](https://osf.io/cmxae/).
 
-Authors: Phoebe Chen, Omri Raccah (co-first), Vy Vo, David Poeppel, Todd Gureckis
+## Installation
 
-# Installation
-  ## Install all dependencies
-  uv sync
+```sh
+uv sync
+```
 
-  ## Run Python with the project environment
-  uv run python script.py
----
+Then run anything with `uv run python <script>` or `uv run Rscript <script>`.
 
-## 📊 `A. script_prompting/`
+## How the pipeline fits together
 
-This folder contains all scripts for the **LLM-based Annotation Pipeline**.
-It transforms raw recall transcripts into structured model outputs.
+```
+raw recalls (OSF)
+  → A. script_prompting/           annotate with GPT-4o (classification + event matching)
+  → B. read_GPT_output/            merge into results_arrays/
+                                   ────────────┐
+narrative stimuli                              │
+  → D. compute_semantic_features/  centrality, similarity-to-narrative-corpus, surprisal
+                                   ────────────┤
+  → E. semantic_analysis/          build the master long-format table
+                                       features_and_recalls.xlsx
+                                   ────────────┤
+  → reviews/fig*/, tab*/           each folder produces one paper figure or table
+```
 
-### Files
+All downstream analysis reads **`reviews/data/features_and_recalls.xlsx`**.
 
-* **`memory_classification_task.py`** — Runs GPT-based classification on each recall transcript, using story-specific prompts to label sentences while maintaining conversational memory.
-* **`event_matching_task.py`** — Matches each classified recall sentence to its canonical event index using another GPT model and saves results to per-story Excel files.
+## Folder guide
 
-### Subfolders
+### Pipeline (run in order to regenerate from raw transcripts)
 
-* **`memory_classification_prompts/`** — Holds per-story text prompts split into system instructions and example pairs for few-shot classification.
-* **`event_matching_prompts/`** — Contains per-story system prompts guiding the model to return event indices for matching.
-* **`story_segs.xlsx`** — Excel file defining the event lists for each story, used as reference during event matching.
+| Folder | What it does |
+|---|---|
+| `A. script_prompting/` | GPT-4o classification of recall sentences + event matching. Prompts are in-folder. |
+| `B. read_GPT_output/` | Merges per-participant classifier outputs into stacked NumPy arrays under `GPT_output/results_arrays/`. |
+| `C. human_validation/` | Analyzes `Exp1/` and `Exp2/` participant data for human validation of AI labels. |
+| `D. compute_semantic_features/` | Computes the three semantic features used in the LMM: `centrality`, similarity-to-narrative-corpus (`prior`), contextual surprisal (`PPL_context`). |
+| `E. semantic_analysis/` | `create_dataframe.py` builds `reviews/data/features_and_recalls.xlsx` — the canonical long-format table everything downstream reads. |
+| `F. semantic_analysis_variants/` | Rebuilds the master table with alternate embedding/LM model combinations. Produces Supplementary Table S5. |
 
----
-## 📊 `B. read_GPT_output/`
-### File
+### Paper-figure code (`reviews/`)
 
-* **`read_GPT_output.py`** — Merges the GPT outputs, extracts categorical labels, populates analysis arrays, and stores them in `GPT_output/results_arrays`.
+Each `fig*/` or `tab*/` subfolder produces **one paper figure or table**:
 
----
-## 📊 `C. human_validation/`
-### File
+| Folder | Paper artifact |
+|---|---|
+| `reviews/fig2_validation_classification/` | Figure 2 (validation + classification summary) |
+| `reviews/fig4_tab1_lmm/` | Figure 4 + Table 1 (GLMM betas + full coefficient table) |
+| `reviews/figS1_outcome_correlations/` | Supp Fig S1 (correlations among outcome rates) |
+| `reviews/figS2_predictor_correlations/` | Supp Fig S2 (correlations among semantic predictors) |
+| `reviews/tab_inference_removed/` | Supp table: LMM with inference-labeled sentences removed |
+| `reviews/tab_vif_diss/` | Supp tables: VIF diagnostics + multivariate dissociation |
+| `reviews/tab_order_context_preservation/` | Supp table: GPT-4o label stability under re-runs / shuffled context |
+| `reviews/tab_recency_primacy/` | Supp analysis: serial-position effects on recall |
+| `reviews/tab_narrativeXL_centroid_similarity/` | Supp tables: NarrativeXL embedding clustering + per-cluster centroid similarity |
 
-* **`data_analysis_experiment_1.py`** — Extracts data from `Experiment_1/` and analyzes it for human validation of AI classifications.
-* **`data_analysis_experiment_2.py`** — Extracts data from `Experiment_2/` and analyzes it for human validation of AI classifications. 
+`reviews/data/features_and_recalls.xlsx` is the canonical table. `reviews/figures/` collects the rendered figure files.
 
----
+### Experiments (human validation data)
 
-## 📊 `D. compute_semantic_features/`
+| Folder | Paper label | OSF location |
+|---|---|---|
+| `Exp1/` | Experiment 1 (online open-ended) | `osf.io/cmxae/exp1/` |
+| `Exp2/` | Experiment 2 (online comprehension) | `osf.io/cmxae/exp2/` |
+| `Exp3A/` | Experiment 3A (expert open-ended) | `osf.io/cmxae/exp3a/` |
+| `Exp3B/` | Experiment 3B (expert 2AFC factual vs. confab) | `osf.io/cmxae/exp3b/` |
 
-This folder contains scripts for **computing semantic features** (prior knowledge, centrality, surprisal). The output is stored in `semantic_features/`.
+Each `Exp*/data/` is empty in the repo — download the ratings JSON from OSF and place it there. See each `Exp*/data/README.md`.
 
-### Files
+### Data folders (checked into the repo)
 
-* **`1A_narrativeXL_mpnet.py`** — Processes the NarrativeXL corpus into 55-word windows and embeds them using `all-mpnet-base-v2` to build a prior-knowledge corpus.
-* **`1B_narrativeXL_USE.py`** — Does the same thing as above, but with Universal Sentence Encoder as the embedding model.
-* **`2_compute_priorknowledge.py`** — Computes the average cosine similarity between story events and the NarrativeXL embeddings to estimate prior-knowledge strength per event.
-* **`3. compute_centrality.py`** — Calculates within-story semantic centrality by averaging event-to-event cosine similarities using multiple embedding models.
-* **`4. compute_surprisal.py`** — Measures contextual surprisal (token-level cross-entropy) for each event conditioned on prior context using GPT-2 or Pythia.
-
-### Subfolders
-
-* **`helper_files/NarrativeXL_embed/`** — Stores precomputed NarrativeXL embeddings (MPNet or USE), used as reference for prior-knowledge calculations.
-
-## 📊 `E. semantic_analysis/`
-
-This folder contains scripts for **integrating semantic features with behavioral outputs** for statistical modeling.
-
-### Files
-* **`1. create_dataframe`** — Aggregates all semantic measures and memory performance arrays into a single long-format dataset for mixed-model analysis.
-* **`2. LLM_semantic_measures.rmd`** — R Markdown script performing GLMM analyses and generating coefficient plots linking semantic features to recall accuracy and error types.
-* 
-### Subfolders
-* **`data_sheets/`** — Stores excels with all semantic measures and memory performance information.
----
-
-## 📁 `GPT_output/`
-
-This folder is hosted seperately on the [OSF repo](https://osf.io/cmxae/), and stores **model-generated outputs** from the prompting and classification stages.
-
-### Subfolders
-
-* **`memory_classification/{story}/`** — Per-story Excel outputs from the memory classification task.
-* **`event_matching/{story}/`** — Event-indexed outputs from the event matching task.
-* **`results_arrays/`** — NumPy arrays summarizing confabulation, factual errors, and inference presence per participant and event.
----
-## 📁 `Experiment_1/` and `Experiment_2/`
-
-These folders are hosted seperately on the [OSF repo](https://osf.io/cmxae/), and stores **Human Validation Experiment** data and stimuli from two experiments.
-
-### Subfolders
-
-* **`data`** — .json files storing participant responses.
-* **`stimuli_sheets`** — Excel files containing questions used for each story.
----
-
-## 🧩 `semantic_features/`
-
-This folder holds **derived semantic feature arrays** used for analysis.
-
-### Files
-
-* **`keep_ids.npy`** — Event indices to retain for each story.
-* **`PriorKnowledge_allstories_*.pkl`** — Per-story prior-knowledge scores generated by `2_compute_priorknowledge.py`.
-* **`centrality_*_*.npy`** — Semantic centrality vectors computed by `3. compute_centrality.py`.
-* **`PPL_context_*_*.npy`** — Contextual surprisal arrays from `4. compute_surprisal.py`.
-
+- `GPT_output/` — GPT-4o classifier outputs (per-story memory-classification and event-matching xlsx, plus stacked `results_arrays/*.npy`). Also on OSF.
+- `semantic_features/` — derived feature arrays (`centrality_*`, `PPL_context_*`, `PriorKnowledge_*`, `keep_ids.npy`). Regenerable from `D.`; also on OSF.

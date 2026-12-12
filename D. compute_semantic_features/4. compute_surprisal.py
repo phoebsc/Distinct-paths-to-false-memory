@@ -3,13 +3,13 @@ from transformers import GPT2LMHeadModel, GPT2Tokenizer, AutoTokenizer, AutoMode
 import os, re, pickle
 import pandas as pd
 import numpy as np
+from pathlib import Path
 import torch.nn.functional as F
 from transformers import GPT2Tokenizer, GPT2LMHeadModel
 from transformers import AutoTokenizer, AutoModel
 
-base_path = 'C:/Users\hchen\Dropbox\PycharmProjects/false_mem'
-SAVE_PATH = base_path+'/GPT_output/results_arrays/'
-keep_ids = np.load(base_path + '/E. semantic_features/keep_ids.npy')
+BASE_PATH = Path(__file__).resolve().parents[1]  # repo root
+keep_ids = np.load(BASE_PATH / 'semantic_features' / 'keep_ids.npy', allow_pickle=True)
 story_ids = ['pieman','eyespy','oregontrail','baseball']
 
 def score_gpt_contextual(sentence, context, tokenizer, model, max_length=1024):
@@ -178,7 +178,7 @@ for model_id in models:
         model.config.pad_token_id = tokenizer.pad_token_id
 
     for j, story_id in enumerate(story_ids):
-        story_segs = pd.read_excel('./A. script_prompting/story_segs.xlsx',
+        story_segs = pd.read_excel(BASE_PATH / 'A. script_prompting' / 'story_segs.xlsx',
                                    sheet_name='%s_segs' % story_id)['events'].to_list()
         story_segs = np.array(story_segs)[keep_ids[j]]
         ppl_story = []
@@ -190,4 +190,4 @@ for model_id in models:
                 perplexity = score_gpt_contextual(seg, context, tokenizer, model)
             context = context + seg
             ppl_story.append(perplexity)
-        np.save(base_path + '/E. semantic_features/PPL_context_%s_%s' % (model_id, story_id), ppl_story)
+        np.save(BASE_PATH / 'semantic_features' / f'PPL_context_{model_id}_{story_id}', ppl_story)

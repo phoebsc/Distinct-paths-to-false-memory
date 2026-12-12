@@ -1,0 +1,131 @@
+---
+title: "LMM — USE prior + USE centrality + Pythia surprisal"
+output: html_document
+---
+```{r}
+library("readxl")
+library("dplyr")
+library("emmeans")
+library("car")
+library("ggplot2")
+library("simr")
+options(warn=-1)
+pacman::p_load(svglite,ggbeeswarm,gridExtra,dplyr, ggpubr, car, ggeffects, ggplot2, knitr, lme4, readxl, tibble, afex, nonnest2, lmtest, cowplot, MuMIn)
+# function to reformat the lmer outcomes
+coef.format <- function(object) {
+  sc <- fixef(object)
+  se <- coef(summary(object))[,"Std. Error"]
+  result = data.frame(coef=sc, se=se)
+  result$lower = result$coef-result$se*1.96
+  result$upper = result$coef+result$se*1.96
+  result$upper<-format(round(result$upper,2),nsmall=2)
+  result$lower<-format(round(result$lower,2),nsmall=2)
+  result$coef<-format(round(result$coef,2),nsmall=2)
+  return(result)
+}
+
+# helper: build a full row-per-predictor table for a glmer model
+# beta, wald CI, odds ratio + CI, p-value
+model.table <- function(object) {
+  sc <- fixef(object)
+  se <- coef(summary(object))[, "Std. Error"]
+  pv <- coef(summary(object))[, "Pr(>|z|)"]
+  lo <- sc - 1.96*se
+  hi <- sc + 1.96*se
+  data.frame(
+    term = names(sc),
+    beta = sc,
+    ci_lo = lo,
+    ci_hi = hi,
+    or = exp(sc),
+    or_lo = exp(lo),
+    or_hi = exp(hi),
+    p = pv
+  )
+}
+```
+
+```{r}
+data = read_excel(here::here('F. semantic_analysis_variants/data/features_and_recalls_USE_USE_pythia.xlsx'),.name_repair = "universal" )
+data$story_id = factor(data$story_id)
+data$par_id = factor(data$par_id)
+data$centrality = scale(data$centrality)
+data$prior = scale(data$prior)
+data$PPL_context = scale(data$PPL_context)
+
+data <- data %>%
+  group_by(story_id) %>%
+  mutate(event_location = event_id / max(event_id)) %>%
+  ungroup()
+data$event_location = scale(data$event_location)
+data$length = scale(data$length)
+data$conflict = recode_data <- ifelse(is.na(data$conflict), NA, ifelse(data$conflict == 0, 1, ifelse(data$conflict == 1, 0, data$conflict)))
+
+# data with only the recalled trials
+data_wrong=data[!is.na(data$false),]
+```
+# false rate
+```{r}
+model_false = glmer(false ~ centrality+PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data_wrong,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+summary(model_false)
+anova(model_false)
+coef.format(model_false)
+
+```
+# confict
+```{r}
+model_conflict = glmer(conflict ~ centrality+PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data_wrong,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+summary(model_conflict)
+anova(model_conflict)
+vif(model_conflict)
+coef.format(model_conflict)
+```
+# confab
+```{r}
+model_confab = glmer(confab ~ centrality +PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data_wrong,family = binomial(link = "logit"),control = glmerControl(optimizer = "bobyqa", optCtrl=list(maxfun=2e7)))
+summary(model_confab)
+anova(model_confab)
+vif(model_confab)
+coef.format(model_confab)
+
+```
+# recall rate
+```{r}
+model_recall = glmer(recall ~ centrality+PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+summary(model_recall)
+anova(model_recall)
+coef.format(model_recall)
+
+```
+# inference
+```{r}
+# model_infer = glmer(inference ~ centrality+PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+# summary(model_infer)
+# anova(model_infer)
+```
+# odds ratios (per model)
+```{r}
+model.table(model_recall)
+model.table(model_false)
+model.table(model_conflict)
+model.table(model_confab)
+```
+# conditional R-squared (fixed + random)
+```{r}
+r.squaredGLMM(model_recall)
+r.squaredGLMM(model_false)
+r.squaredGLMM(model_conflict)
+r.squaredGLMM(model_confab)
+```
+# sample sizes per model
+```{r}
+sample.sizes <- function(df, outcome) {
+  d <- df[!is.na(df[[outcome]]), ]
+  list(n_par = length(unique(d$par_id)),
+       n_trials = nrow(d))
+}
+sample.sizes(data,       "recall")
+sample.sizes(data_wrong, "false")
+sample.sizes(data_wrong, "conflict")
+sample.sizes(data_wrong, "confab")
+```

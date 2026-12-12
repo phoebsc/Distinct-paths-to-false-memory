@@ -1,0 +1,159 @@
+```{r}
+library(ggplot2)
+library(dplyr)
+library(scales)
+library(patchwork)
+
+make_validation_plot <- function(data_open, data_comp, response_labels_open, response_labels_comp) {
+  title_size <- 8
+  x_text_size <- 6.5
+  label_size <- 7
+  legend_text_size <- 7
+  annotation_size <- 6 * 0.3528
+  annotation_vertical <- -1
+  error_line <- 0.3
+  line_thickness <- 0.3
+
+  # Format factor levels
+  data_open <- data_open %>%
+    mutate(
+      Comparison = factor(Comparison, levels = c("Inter-subject", "Subject-AI")),
+      Type = factor(Type, levels = c(response_labels_open, response_labels_comp))
+    )
+  data_comp <- data_comp %>%
+    mutate(
+      Comparison = factor(Comparison, levels = c("Inter-subject", "Subject-AI")),
+      Type = factor(Type, levels = c(response_labels_open, response_labels_comp))
+    )
+
+  # Plot function (for reuse)
+  plot_single <- function(data) {
+    ggplot(data, aes(x = Type, y = Agreement, fill = Comparison)) +
+      geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+      geom_errorbar(aes(ymin = Agreement - Error, ymax = Agreement + Error),
+                    position = position_dodge(width = 0.8),
+                    width = 0.2, size = error_line) +
+      facet_wrap(~Task, scales = "free_x") +
+      scale_y_continuous(limits = c(0, 1), labels = number_format(accuracy = 0.01), expand = c(0, 0)) +
+      scale_fill_manual(values = c("Inter-subject" = "#495057", "Subject-AI" = "#adb5bd")) +
+      labs(x = NULL, y = "Agreement") +
+      theme_classic() +
+      theme(
+        axis.text.x = element_text(size = label_size),
+        axis.text.y = element_text(size = x_text_size),
+        axis.title.y = element_text(size = label_size),
+        strip.background = element_blank(),
+        strip.text = element_text(size = title_size),
+        legend.position = "none",
+        axis.line = element_line(linewidth = line_thickness),
+        axis.ticks = element_line(linewidth = line_thickness)
+      )
+  }
+
+  # Generate and return combined plot
+  p1 <- plot_single(data_open)
+  p2 <- plot_single(data_comp)
+  return(p1 + p2)
+}
+
+```
+# data
+```{r}
+response_labels_open = c('Correct','False')
+response_labels_comp = c('Factual error','Confabulation')
+# pieman
+data_open <- data.frame(
+  Task = rep("Open-ended Task", each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_open, times = 2),
+  Agreement = c(0.646,0.662,0.711,0.706),
+  Error = c(0.043,0.042,0.058,0.067)
+)
+
+data_comp <- data.frame(
+  Task = rep("Comprehension Task", each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_comp, times = 2),
+  Agreement = c(0.878,0.729,0.876,0.809),
+  Error = c(0.03,0.112,0.048,0.092)
+)
+p1 <- make_validation_plot(data_open, data_comp, response_labels_open, response_labels_comp)
+
+# eyespy
+data_open <- data.frame(
+  Task = rep("Open-ended Task", each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_open, times = 2),
+  Agreement = c(0.546,0.548,0.672,0.656),
+  Error = c(0.019,0.023,0.026,0.034)
+)
+
+data_comp <- data.frame(
+  Task = rep("Comprehension Task", each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_comp, times = 2),
+  Agreement = c(0.74,0.694,0.637,0.451),
+  Error = c(0.033,0.066,0.08,0.12)
+)
+p2 <- make_validation_plot(data_open, data_comp, response_labels_open, response_labels_comp)
+
+# oregontrail
+data_open <- data.frame(
+  Task = rep("Open-ended Task", each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_open, times = 2),
+  Agreement = c(0.585,0.647,0.682,0.675),
+  Error = c(0.031,0.032,0.035,0.058)
+)
+
+data_comp <- data.frame(
+  Task = rep("Comprehension Task", each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_comp, times = 2),
+  Agreement = c(0.869,0.87,0.882,0.759),
+  Error = c(0.036,0.027,0.046,0.141)
+)
+p3 <- make_validation_plot(data_open, data_comp, response_labels_open, response_labels_comp)
+
+# baseball
+data_open <- data.frame(
+  Task = rep("Open-ended Task", each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_open, times = 2),
+  Agreement = c(0.682,0.557,0.765,0.612),
+  Error = c(0.041,0.019,0.042,0.043)
+)
+
+data_comp <- data.frame(
+  Task = rep("Comprehension Task", each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_comp, times = 2),
+  Agreement = c(0.757,0.711,0.72,0.68),
+  Error = c(0.042,0.075,0.069,0.114)
+)
+p4 <- make_validation_plot(data_open, data_comp, response_labels_open, response_labels_comp)
+
+```
+
+```{r}
+p1 <- p1 + ggtitle("Pieman") +
+  theme(plot.title = element_text(size = 10))
+p2 <- p2 + ggtitle("Eyespy") +
+  theme(plot.title = element_text(size = 10))
+p3 <- p3 + ggtitle("Oregontrail") +
+  theme(plot.title = element_text(size = 10))
+p4 <- p4 + ggtitle("Baseball") +
+  theme(plot.title = element_text(size = 10))
+p1 <- p1 + theme(legend.position = "right")
+p2 <- p2 + theme(legend.position = "right")
+p3 <- p3 + theme(legend.position = "right")
+p4 <- p4 + theme(legend.position = "right")
+
+# Combine and collect the legend into a single one
+combined_plot <- (p1 | p2) /
+                 (p3 | p4) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")  # or "right"
+ggsave(plot = combined_plot, width = 7.7, height = 5, dpi = 300,device = "svg", filename = here::here("figures/svg/validation_supp.svg"))
+```
+

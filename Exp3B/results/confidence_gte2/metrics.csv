@@ -1,0 +1,4 @@
+,precision,recall,F1,n_expert_items,kappa
+Confabulation,0.7778,0.5833,0.6667,24.0,
+Factual error,0.6296,0.8095,0.7083,21.0,
+overall,0.6889,,,45.0,0.386

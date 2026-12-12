@@ -9,11 +9,13 @@ and then average cosine similarities per event
 import pandas as pd
 import numpy as np
 import pickle, os
+from pathlib import Path
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 import tensorflow_hub as hub
 
-model_id = 'USE'
+BASE_PATH = Path(__file__).resolve().parents[1]  # repo root
+model_id = 'mpnet'
 if model_id == 'mpnet':
     model = SentenceTransformer('all-mpnet-base-v2')
 elif model_id == 'USE':
@@ -23,15 +25,16 @@ def embed_USE(input_texts):
     embedding_numpy = embedding.numpy()
     return embedding_numpy
 story_ids = ['pieman','eyespy','oregontrail','baseball']
-embed_path = './B. script_analysis/helper_files/NarrativeXL_embed/%s' % model_id
-embed_files = [os.path.join(embed_path,x) for x in os.listdir(embed_path)]
-keep_ids = np.load('./E. semantic_features/keep_ids.npy', allow_pickle=True)
+# NarrativeXL corpus embeddings produced by 1A. narrativeXL_mpnet.py / 1B. narrativeXL_USE.py
+embed_path = BASE_PATH / 'semantic_features' / 'narrativeXL_embed' / model_id
+embed_files = [str(embed_path / x) for x in os.listdir(embed_path)]
 
+with open(BASE_PATH / 'semantic_features' / 'keep_ids.npy', 'rb') as f:
+    keep_ids = np.load(f, allow_pickle=True)
 
-# compute distance from events to the embeddings, and then average cosine sim
 story_sims = []
 for j, story_id in enumerate(story_ids):
-    story_segs = pd.read_excel('./A. script_prompting/story_segs.xlsx',
+    story_segs = pd.read_excel(BASE_PATH / 'A. script_prompting' / 'story_segs.xlsx',
                                sheet_name='%s_segs' % story_id)['events'].to_list()
     story_segs = np.array(story_segs)[keep_ids[j]]
     if model_id == 'USE':
@@ -45,12 +48,13 @@ for j, story_id in enumerate(story_ids):
         try:
             with open(embed_file, 'rb') as file:
                 data = pickle.load(file)
+            sim_array = cosine_similarity(embeddings, data)  # story_segs x current narrative XL file length
+            count.append(data.shape[0])
+            running_sum.append(np.sum(sim_array, axis=1))
         except:
             print(embed_file)
-        sim_array = cosine_similarity(embeddings, data)  # story_segs x current narrative XL file length
-        count.append(data.shape[0])
-        running_sum.append(np.sum(sim_array, axis=1))
     story_sims.append(np.sum(running_sum,axis=0)/np.sum(count))
 
-with open('./E. semantic_features/PriorKnowledge_allstories_%s.pkl' % model_id, 'wb') as file:
+out_path = BASE_PATH / 'semantic_features' / f'PriorKnowledge_allstories_{model_id}.pkl'
+with open(out_path, 'wb') as file:
     pickle.dump(story_sims, file)
