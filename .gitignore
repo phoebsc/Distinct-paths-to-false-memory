@@ -190,3 +190,6 @@ Reply Letter - Nature Comm (false mem) - compiled.docx
 # Claude Code local context files — not part of the public repo
 CLAUDE.md
 **/CLAUDE.md
+
+# OSF data bundle (staging area for files hosted on https://osf.io/cmxae/; see tables_figures/data/README.md)
+tables_figures/data/osf_bundle/

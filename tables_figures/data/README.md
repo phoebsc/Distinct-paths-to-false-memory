@@ -1,19 +1,35 @@
+# Data for `tables_figures/`
+
+This folder holds the analysis-input files that `tables_figures/figN_*/` and
+`tables_figures/tabN_*/` scripts read. To keep the public repository lean, the
+data are hosted on [OSF](https://osf.io/cmxae/) rather than checked in.
 
 ## Usage
 
-To rerun any `tables_figures/figN_*/` or `tables_figures/tabN_*/` script,
-download the files in this folder from OSF and place them back in the
+Download the files from OSF and place them under the repository root at the
+paths listed below. All code paths in the repo resolve to these post-download
+locations.
 
-| File in this bundle | Place in local clone at |
+| File | Place in local clone at |
 |---|---|
-| `tables_figures/data/osf_bundle/<file>` | `tables_figures/data/<file>` |
-| `tables_figures/data/osf_bundle/tab_order_context_preservation/<path>` | `tables_figures/tab_order_context_preservation/<path>` |
+| `features_and_recalls.xlsx` | `tables_figures/data/features_and_recalls.xlsx` |
+| `features_and_recalls_with_centroid_similarity.xlsx` | `tables_figures/data/features_and_recalls_with_centroid_similarity.xlsx` |
+| `extract_features_prior.xlsx` | `tables_figures/data/extract_features_prior.xlsx` |
+| `extract_features_story_embeddings.npy` | `tables_figures/data/extract_features_story_embeddings.npy` |
+| `story_event_closest_centroid.csv` | `tables_figures/data/story_event_closest_centroid.csv` |
+| `subject_distribution.xlsx` | `tables_figures/data/subject_distribution.xlsx` |
+| `pieman_order_context_per_sentence.xlsx` | `tables_figures/tab_order_context_preservation/pieman_order_context_per_sentence.xlsx` |
+| `pieman_order_context_summary.csv` | `tables_figures/tab_order_context_preservation/pieman_order_context_summary.csv` |
+| `pieman_consistency_comparison.xlsx` | `tables_figures/tab_order_context_preservation/pieman_consistency_comparison.xlsx` |
+| `pieman_decoded_comparison.xlsx` | `tables_figures/tab_order_context_preservation/pieman_decoded_comparison.xlsx` |
+| `pieman_inter_run_agreement.csv` | `tables_figures/tab_order_context_preservation/pieman_inter_run_agreement.csv` |
 
-All code paths resolve to those post-download locations.
+Upstream feature arrays used to build `features_and_recalls.xlsx` live in the
+top-level `semantic_features/` folder (`centrality_*.npy`, `PPL_context_*.npy`,
+`PriorKnowledge_allstories_*.pkl`, `keep_ids.npy`); those are produced by
+`D. compute_semantic_features/` and are not part of the OSF data bundle.
 
-## Top-level file manifest
-
-Place these at `tables_figures/data/<filename>`:
+## Top-level files
 
 | File | Size | Purpose |
 |---|---|---|
@@ -24,11 +40,10 @@ Place these at `tables_figures/data/<filename>`:
 | `story_event_closest_centroid.csv` | 43 KB | Per-event output of the NarrativeXL centroid analysis: `story_id`, `event_id`, `closest_centroid_similarity`. |
 | `subject_distribution.xlsx` | 26 KB | Subject-level aggregation of recall / correct / conflict / confab / false rates — produced by Figure 2's notebook for validation. |
 
-## `tab_order_context_preservation/` subfolder manifest
+## `tab_order_context_preservation/` files
 
 Classifier-stability experiment: 5 repeated GPT-4o runs + 5 order/context
-conditions on the Pie Man transcripts. Place the contents at
-`tables_figures/tab_order_context_preservation/<filename>`.
+conditions on the Pie Man transcripts.
 
 Of these five aggregates, `results.ipynb` reads only
 `pieman_order_context_per_sentence.xlsx` and `pieman_order_context_summary.csv`
@@ -44,15 +59,15 @@ inter-run-agreement numbers reported in the paper text.
 | `pieman_inter_run_agreement.csv` | 474 B | Pairwise inter-run agreement rates. Written by `decode_and_agreement.py`. |
 
 Regenerating these aggregates from scratch requires raw GPT-4o classifier
-outputs (not included in this bundle): the 5 runs × 24 subjects for the
-consistency analysis, and the 5 conditions × 3 subjects for the
-order/context analysis. Rerunning `memory_classification_task_consistency.py`
-and `order_context_runner.py` with the Pie Man recall transcripts from OSF
+outputs (not hosted on OSF): the 5 runs × 24 subjects for the consistency
+analysis, and the 5 conditions × 3 subjects for the order/context analysis.
+Rerunning `memory_classification_task_consistency.py` and
+`order_context_runner.py` with the Pie Man recall transcripts from OSF
 (`exp1/`) recreates them.
 
 ## Figure/table coverage
 
-| Paper figure / table | Needs from this bundle |
+| Paper figure / table | Required files |
 |---|---|
 | Figure 2 (validation) | `subject_distribution.xlsx` (output only) |
 | Figure 4 + Table 1 (GLMM) | `features_and_recalls.xlsx` |
