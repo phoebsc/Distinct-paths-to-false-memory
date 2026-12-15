@@ -1,9 +1,10 @@
 import pandas as pd
 import numpy as np
+from pathlib import Path
 from scipy.stats import zscore
 import tensorflow_hub as hub
-base_path = 'C:/Users\hchen\Dropbox\PycharmProjects/false_mem'
-SAVE_PATH = base_path+'/GPT_output/results_arrays/'
+
+BASE_PATH = Path(__file__).resolve().parents[1]  # repo root
 from transformers import AutoTokenizer, AutoModel
 from torch import Tensor
 from sentence_transformers import SentenceTransformer
@@ -42,27 +43,22 @@ def embed_model(embedding_model, txt):
         # F.normalize(embeddings, p=2, dim=1)
         return embeddings.detach().cpu().numpy()
 
-embedding_model = 'USE'  # replace
+embedding_model = 'mpnet'  # paper uses 'mpnet'; 'USE' is the supp-table variant
 
-"""
-compute centrality
-"""
-keep_ids = np.load(base_path + '/E. semantic_features/keep_ids.npy')
+keep_ids = np.load(BASE_PATH / 'semantic_features' / 'keep_ids.npy', allow_pickle=True)
 story_ids = ['pieman','eyespy','oregontrail','baseball']
 
 centrality_arr = []
 for j, story_id in enumerate(story_ids):
-    story_segs = pd.read_excel('./A. script_prompting/story_segs.xlsx',
+    story_segs = pd.read_excel(BASE_PATH / 'A. script_prompting' / 'story_segs.xlsx',
                                sheet_name='%s_segs' % story_id)['events'].to_list()
     story_segs = np.array(story_segs)[keep_ids[j]]
     embedding = embed_model(embedding_model, story_segs)
     cos_sim = compute_cosine_similarity(embedding)
-    n = cos_sim.shape[0]
-    # Add nodes with initial centrality values
     np.fill_diagonal(cos_sim, np.nan)
     centrality = np.nanmean(cos_sim, axis=0)
 
     norm_centrality = zscore(centrality)
     centrality_arr.extend(norm_centrality)
 
-    np.save(base_path + '/E. semantic_features/centrality_%s_%s' % (embedding_model, story_id), centrality)
+    np.save(BASE_PATH / 'semantic_features' / f'centrality_{embedding_model}_{story_id}', centrality)

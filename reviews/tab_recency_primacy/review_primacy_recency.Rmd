@@ -1,0 +1,583 @@
+---
+title: "centrality"
+output: html_document
+---
+```{r}
+library("readxl")
+library("dplyr")
+library("emmeans")
+library("car")
+library("ggplot2")
+library("simr")
+options(warn=-1)
+pacman::p_load(svglite,ggbeeswarm,gridExtra,dplyr, ggpubr, car, ggeffects, ggplot2, knitr, lme4, readxl, tibble, afex, nonnest2, lmtest, cowplot, MuMIn)
+# function to reformat the lmer outcomes
+coef.format <- function(object) {
+  sc <- fixef(object)
+  se <- coef(summary(object))[,"Std. Error"]
+  result = data.frame(coef=sc, se=se)
+  result$lower = result$coef-result$se*1.96
+  result$upper = result$coef+result$se*1.96
+  result$upper<-format(round(result$upper,2),nsmall=2)
+  result$lower<-format(round(result$lower,2),nsmall=2)
+  result$coef<-format(round(result$coef,2),nsmall=2)
+  return(result)
+}
+
+# helper: build a full row-per-predictor table for a glmer model
+# beta, wald CI, odds ratio + CI, p-value
+model.table <- function(object) {
+  sc <- fixef(object)
+  se <- coef(summary(object))[, "Std. Error"]
+  pv <- coef(summary(object))[, "Pr(>|z|)"]
+  lo <- sc - 1.96*se
+  hi <- sc + 1.96*se
+  data.frame(
+    term = names(sc),
+    beta = sc,
+    ci_lo = lo,
+    ci_hi = hi,
+    or = exp(sc),
+    or_lo = exp(lo),
+    or_hi = exp(hi),
+    p = pv
+  )
+}
+line_thickness=0.3
+```
+
+```{r}
+data = read_excel(here::here('reviews/data/features_and_recalls.xlsx'),.name_repair = "universal" )
+data$story_id = factor(data$story_id)
+data$par_id = factor(data$par_id)
+data$centrality = scale(data$centrality)
+data$prior = scale(data$prior)
+data$PPL_context = scale(data$PPL_context)
+  
+data <- data %>%
+  group_by(story_id) %>%
+  mutate(event_location = event_id / max(event_id)) %>%
+  ungroup()
+data$event_location = scale(data$event_location)
+data$length = scale(data$length)
+data$conflict = recode_data <- ifelse(is.na(data$conflict), NA, ifelse(data$conflict == 0, 1, ifelse(data$conflict == 1, 0, data$conflict)))
+
+# data filled na with 0
+#data_fill =  replace(data, is.na(data), 0)
+#data_fill =  as.data.frame(data_fill)
+
+# data with only the recalled trials
+data_wrong=data[!is.na(data$false),]
+```
+# false rate
+```{r}
+model_false = glmer(false ~ centrality+PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data_wrong,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+model_false_quad = glmer(false ~ centrality + PPL_context + prior + length +
+           event_location + I(event_location^2) +
+           (1|story_id) + (1|par_id), data = data_wrong,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+summary(model_false)
+summary(model_false_quad)
+anova(model_false)
+vif(model_false)
+coef.format(model_false)
+print('Comparison result')
+anova(model_false, model_false_quad, test = "Chisq")
+AIC(model_false, model_false_quad)
+coef.format(model_false_quad)
+```
+# visualize the quadratic term - false memory rate
+```{r}
+library(ggplot2)
+library(merTools)
+# Create prediction grid
+newdat <- data.frame(
+  event_location = seq(min(data_wrong$event_location, na.rm=TRUE),
+                       max(data_wrong$event_location, na.rm=TRUE),
+                       length.out = 100),
+  centrality = mean(data_wrong$centrality, na.rm=TRUE),
+  PPL_context = mean(data_wrong$PPL_context, na.rm=TRUE),
+  prior = mean(data_wrong$prior, na.rm=TRUE),
+  length = mean(data_wrong$length, na.rm=TRUE)
+)
+
+# Predict (exclude random effects for population-level curve)
+newdat$pred <- predict(model_false_quad, newdata = newdat,
+                       type = "response", re.form = NA)
+newdat$story_id <- factor(levels(data_wrong$story_id)[1],
+                          levels = levels(data$story_id))
+newdat$par_id   <- factor(levels(data_wrong$par_id)[1],
+                          levels = levels(data_wrong$par_id))
+
+
+preds <- predictInterval(model_false_quad, newdata = newdat,
+                         level = 0.95, n.sims = 1000,
+                         stat = "mean", type = "probability",
+                         include.resid.var = FALSE)
+
+newdat$fit <- preds$fit
+newdat$lwr <- preds$lwr
+newdat$upr <- preds$upr
+
+# --- Bin raw data ---
+data_binned <- data_wrong %>%
+  mutate(bin = cut(event_location, breaks = 20)) %>%
+  group_by(bin) %>%
+  summarize(
+    event_location = mean(event_location, na.rm = TRUE),
+    false_rate = mean(false, na.rm = TRUE),
+    n = n(),
+    .groups = "drop"
+  )
+
+# --- Plot ---
+p0 = ggplot() +
+  # observed (binned)
+  geom_point(data = data_binned,
+             aes(x = event_location, y = false_rate, size = n),
+             alpha = 1,
+             color = "#9da5c9") +
+  geom_line(data = data_binned,
+            aes(x = event_location, y = false_rate),
+            alpha = 1,
+            color='#696F87') +
+
+  # model prediction
+  geom_line(data = newdat,
+            aes(x = event_location, y = pred),
+            linewidth = 1,
+            alpha=1,
+            color = "#C4462D") +
+
+  labs(
+    x = "Event Location (z-scored)",
+    y = "False memory rate",
+    size = "Number of observations"
+  ) +theme_classic()+
+  scale_size_continuous(
+  name = "Number of observations",
+  limits = range(c(data_binned$n), na.rm = TRUE)
+)+
+  ggtitle(NULL)+
+  theme(strip.text.x    = element_blank(),   # removes strip labels
+        strip.background = element_blank(),
+        axis.title.y=element_text(size=7),
+        axis.title.x=element_text(size=7),
+        axis.text.y = element_text(size=6.5,color = "#000000"),
+        axis.text.x = element_text(color = "black", size=7),
+        axis.line = element_line(linewidth = line_thickness),
+        axis.ticks = element_line(linewidth = line_thickness))
+```
+# confict
+```{r}
+model_conflict = glmer(conflict ~ centrality+PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data_wrong,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+model_conflict_quad = glmer(conflict ~ centrality + PPL_context + prior + length +
+           event_location + I(event_location^2) +
+           (1|story_id) + (1|par_id), data = data_wrong,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+summary(model_conflict)
+summary(model_conflict_quad)
+anova(model_conflict)
+vif(model_conflict)
+coef.format(model_conflict)
+print('Comparison result')
+anova(model_conflict, model_conflict_quad, test = "Chisq")
+AIC(model_conflict, model_conflict_quad)
+```
+# visualize the quadratic term - conflict rate
+```{r}
+library(ggplot2)
+library(merTools) 
+# Fit quadratic model (using your original variable name)
+# Create prediction grid
+newdat <- data.frame(
+  event_location = seq(min(data_wrong$event_location, na.rm=TRUE),
+                       max(data_wrong$event_location, na.rm=TRUE),
+                       length.out = 100),
+  centrality = mean(data_wrong$centrality, na.rm=TRUE),
+  PPL_context = mean(data_wrong$PPL_context, na.rm=TRUE),
+  prior = mean(data_wrong$prior, na.rm=TRUE),
+  length = mean(data_wrong$length, na.rm=TRUE)
+)
+
+# Predict (exclude random effects for population-level curve)
+newdat$pred <- predict(model_conflict_quad, newdata = newdat,
+                       type = "response", re.form = NA)
+newdat$story_id <- factor(levels(data_wrong$story_id)[1],
+                          levels = levels(data$story_id))
+newdat$par_id   <- factor(levels(data_wrong$par_id)[1],
+                          levels = levels(data_wrong$par_id))
+
+
+preds <- predictInterval(model_conflict_quad, newdata = newdat,
+                         level = 0.95, n.sims = 1000,
+                         stat = "mean", type = "probability",
+                         include.resid.var = FALSE)
+
+newdat$fit <- preds$fit
+newdat$lwr <- preds$lwr
+newdat$upr <- preds$upr
+
+# --- Bin raw data ---
+data_binned <- data_wrong %>%
+  mutate(bin = cut(event_location, breaks = 20)) %>%
+  group_by(bin) %>%
+  summarize(
+    event_location = mean(event_location, na.rm = TRUE),
+    conflict_rate = mean(conflict, na.rm = TRUE),
+    n = n(),
+    .groups = "drop"
+  )
+
+# --- Plot ---
+p2 = ggplot() +
+  # observed (binned)
+  geom_point(data = data_binned,
+             aes(x = event_location, y = conflict_rate, size = n),
+             alpha = 1,
+             color = "#9da5c9") +
+  geom_line(data = data_binned,
+            aes(x = event_location, y = conflict_rate),
+            alpha = 1,
+            color='#696F87') +
+  
+  # model prediction
+  geom_line(data = newdat,
+            aes(x = event_location, y = pred),
+            linewidth = 1,
+            alpha=1,
+            color = "#C4462D") +
+  
+  labs(
+    x = "Event Location (z-scored)",
+    y = "Factual conflict rate",
+    size = "Number of observations"
+  ) +theme_classic()+
+  scale_size_continuous(
+  name = "Number of observations",
+  limits = range(c(data_binned$n), na.rm = TRUE)
+)+
+  ggtitle(NULL)+
+  theme(strip.text.x    = element_blank(),   # removes strip labels
+        strip.background = element_blank(),
+        axis.title.y=element_text(size=7),
+        axis.title.x=element_text(size=7),
+        axis.text.y = element_text(size=6.5,color = "#000000"),
+        axis.text.x = element_text(color = "black", size=7),
+        axis.line = element_line(linewidth = line_thickness),
+        axis.ticks = element_line(linewidth = line_thickness))
+```
+# confab
+```{r}
+model_confab = glmer(confab ~ centrality +PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data_wrong,family = binomial(link = "logit"),control = glmerControl(optimizer = "bobyqa", optCtrl=list(maxfun=2e7)))
+model_confab_quad = glmer(confab ~ centrality + PPL_context + prior + length +
+           event_location + I(event_location^2) +
+           (1|story_id) + (1|par_id), data = data_wrong,family = binomial(link = "logit"),control = glmerControl(optimizer = "bobyqa", optCtrl=list(maxfun=2e7)))
+
+summary(model_confab)
+summary(model_confab_quad)
+anova(model_confab)
+vif(model_confab)
+coef.format(model_confab)
+print('Comparison result')
+anova(model_confab, model_confab_quad, test = "Chisq")
+AIC(model_confab, model_confab_quad)
+```
+# recall rate
+```{r}
+model_recall = glmer(recall ~ centrality+PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+summary(model_recall)
+anova(model_recall)
+coef.format(model_recall)
+
+# testing quadratic terms on event location
+model_recall_quad = glmer(
+  recall ~ centrality + PPL_context + prior + length +
+           event_location + I(event_location^2) +
+           (1|story_id) + (1|par_id),data = data,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+summary(model_recall_quad)
+anova(model_recall, model_recall_quad, test = "Chisq")
+AIC(model_recall, model_recall_quad)
+```
+# recall rate - quadratic + remove semantic factors
+```{r}
+model_recall_quad_rm = glmer(
+  recall ~ length +
+           event_location + I(event_location^2) +
+           (1|story_id) + (1|par_id),data = data,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+summary(model_recall_quad_rm)
+```
+# odds ratios for quadratic models (used in table:quad_coef)
+```{r}
+model.table(model_recall_quad)
+# NOTE: the second block of table:quad_coef (labeled "Factual error") uses the
+# recoded `conflict` outcome, not `false` — its coefficients match model_conflict_quad
+model.table(model_conflict_quad)
+model.table(model_confab_quad)
+```
+# conditional R-squared for quadratic models (used in table:quad_coef caption)
+```{r}
+r.squaredGLMM(model_recall_quad)
+r.squaredGLMM(model_conflict_quad)
+r.squaredGLMM(model_confab_quad)
+```
+# visualize the quadratic term
+```{r}
+library(ggplot2)
+
+# Fit quadratic model (using your original variable name)
+# Create prediction grid
+newdat <- data.frame(
+  event_location = seq(min(data$event_location, na.rm=TRUE),
+                       max(data$event_location, na.rm=TRUE),
+                       length.out = 100),
+  centrality = mean(data$centrality, na.rm=TRUE),
+  PPL_context = mean(data$PPL_context, na.rm=TRUE),
+  prior = mean(data$prior, na.rm=TRUE),
+  length = mean(data$length, na.rm=TRUE)
+)
+
+# Predict (exclude random effects for population-level curve)
+newdat$pred <- predict(model_recall_quad, newdata = newdat,
+                       type = "response", re.form = NA)
+newdat$story_id <- factor(levels(data$story_id)[1],
+                          levels = levels(data$story_id))
+newdat$par_id   <- factor(levels(data$par_id)[1],
+                          levels = levels(data$par_id))
+
+
+preds <- predictInterval(model_recall_quad, newdata = newdat,
+                         level = 0.95, n.sims = 1000,
+                         stat = "mean", type = "probability",
+                         include.resid.var = FALSE)
+
+newdat$fit <- preds$fit
+newdat$lwr <- preds$lwr
+newdat$upr <- preds$upr
+
+# --- Bin raw data ---
+data_binned <- data %>%
+  mutate(bin = cut(event_location, breaks = 20)) %>%
+  group_by(bin) %>%
+  summarize(
+    event_location = mean(event_location, na.rm = TRUE),
+    recall_rate = mean(recall, na.rm = TRUE),
+    n = n(),
+    .groups = "drop"
+  )
+
+# --- Plot ---
+p1 =  ggplot() +
+  # observed (binned)
+  geom_point(data = data_binned,
+             aes(x = event_location, y = recall_rate, size = n),
+             alpha = 1,
+             color = "#ABABAB") +
+  geom_line(data = data_binned,
+            aes(x = event_location, y = recall_rate),
+            alpha = 1,
+            color='#6B6969') +
+  
+  # model prediction
+  geom_line(data = newdat,
+            aes(x = event_location, y = pred),
+            linewidth = 1,
+            alpha=1,
+            color = "#A31A1A") +
+  
+  labs(
+    x = "Event Location (z-scored)",
+    y = "Recall Probability",
+    size = "Number of observations"
+    ) +theme_classic()+
+  scale_size_continuous(
+  name = "Number of observations",
+  limits = range(c(data_binned$n), na.rm = TRUE)
+)+
+  ggtitle(NULL)+
+  theme(strip.text.x    = element_blank(),   # removes strip labels
+        strip.background = element_blank(),
+        axis.title.y=element_text(size=7),
+        axis.title.x=element_text(size=7),
+        axis.text.y = element_text(size=6.5,color = "#000000"),
+        axis.text.x = element_text(color = "black", size=7),
+        axis.line = element_line(linewidth = line_thickness),
+        axis.ticks = element_line(linewidth = line_thickness))
+```
+# combine p1 and p2
+```{r}
+library(patchwork)
+five_ticks_0 <- scale_y_continuous(
+  breaks = scales::breaks_pretty(n = 5)
+)
+
+five_ticks_1 <- scale_y_continuous(
+  breaks = scales::breaks_pretty(n = 5)
+)
+
+five_ticks_2 <- scale_y_continuous(
+  breaks = scales::breaks_pretty(n = 5)
+)
+# Apply consistent legend formatting + Arial font
+p0 <- p0 +five_ticks_0+
+  guides(
+    size = guide_legend(
+      title.position = "top",
+      title.hjust = 0.5
+    )
+  ) +
+  theme(
+    text = element_text(family = "Arial"),
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    legend.title = element_text(
+      family = "Arial",
+      size = 8
+    ),
+    legend.text = element_text(
+      family = "Arial",
+      size = 6.5
+    )
+  )
+
+p1 <- p1 +five_ticks_1+
+  guides(
+    size = guide_legend(
+      title.position = "top",
+      title.hjust = 0.5
+    )
+  ) +
+  theme(
+    text = element_text(family = "Arial"),
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    legend.title = element_text(
+      family = "Arial",
+      size = 8
+    ),
+    legend.text = element_text(
+      family = "Arial",
+      size = 6.5
+    )
+  )
+
+p2 <- p2 +five_ticks_2+
+  guides(
+    size = guide_legend(
+      title.position = "top",
+      title.hjust = 0.5
+    )
+  ) +
+  theme(
+    text = element_text(family = "Arial"),
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    legend.title = element_text(
+      family = "Arial",
+      size = 8
+    ),
+    legend.text = element_text(
+      family = "Arial",
+      size = 6.5
+    )
+  )
+
+# Combine plots and add panel labels
+combined_plot <- (p1 | p0 | p2) +
+  plot_annotation(
+    tag_levels = "A"
+  ) &
+  theme(
+    text = element_text(family = "Arial"),
+
+    # Panel labels A/B/C
+    plot.tag = element_text(
+      family = "Arial",
+      size = 12,
+      face = "plain"
+    ),
+
+    plot.tag.position = c(0.02, 0.98)
+  )
+
+# Save
+ggsave(
+  plot = combined_plot,
+  width = 9,
+  height = 3,
+  dpi = 300,
+  device = "svg",
+  filename = here::here("reviews/figures/primacy_recency.svg")
+)
+
+```
+# (not used) plot with partial residuals
+```{r}
+# library(lme4)
+# library(dplyr)
+# library(ggplot2)
+# 
+# # --- Fit model ---
+# model_recall_quad <- glmer(
+#   recall ~ centrality + PPL_context + prior + length +
+#            event_location + I(event_location^2) +
+#            (1 | story_id) + (1 | par_id),
+#   data = data,
+#   family = binomial(link = "logit"),
+#   control = glmerControl(optimizer = "bobyqa")
+# )
+# 
+# # --- Linear predictor (logit scale) ---
+# data$eta_hat <- predict(model_recall_quad, type = "link")
+# 
+# # --- Residuals (response scale) ---
+# data$resid_resp <- residuals(model_recall_quad, type = "response")
+# 
+# # --- Partial residuals (approximate, logit scale) ---
+# data$partial_resid <- data$eta_hat + data$resid_resp
+# 
+# # --- Bin partial residuals ---
+# data_binned <- data %>%
+#   mutate(bin = cut(event_location, breaks = 20)) %>%
+#   group_by(bin) %>%
+#   summarize(
+#     event_location = mean(event_location, na.rm = TRUE),
+#     partial_resid = mean(partial_resid, na.rm = TRUE),
+#     n = n(),
+#     .groups = "drop"
+#   )
+# 
+# # --- Prediction curve (logit scale) ---
+# newdat <- data.frame(
+#   event_location = seq(min(data$event_location, na.rm = TRUE),
+#                        max(data$event_location, na.rm = TRUE),
+#                        length.out = 100),
+#   centrality = mean(data$centrality, na.rm = TRUE),
+#   PPL_context = mean(data$PPL_context, na.rm = TRUE),
+#   prior = mean(data$prior, na.rm = TRUE),
+#   length = mean(data$length, na.rm = TRUE)
+# )
+# 
+# newdat$eta_pred <- predict(
+#   model_recall_quad,
+#   newdata = newdat,
+#   type = "link",
+#   re.form = NA
+# )
+# 
+# # --- Plot ---
+# ggplot() +
+#   geom_point(data = data_binned,
+#              aes(x = event_location, y = partial_resid, size = n),
+#              alpha = 0.7) +
+#   geom_line(data = data_binned,
+#             aes(x = event_location, y = partial_resid),
+#             alpha = 0.7) +
+#   geom_line(data = newdat,
+#             aes(x = event_location, y = eta_pred),
+#             linewidth = 1.2) +
+#   labs(
+#     x = "Event Location",
+#     y = "Partial Residuals (logit scale)",
+#     title = "Binned Partial Residual Plot"
+#   ) +
+#   theme_minimal()
+```

@@ -1,0 +1,5 @@
+threshold,n_cells_dropped,HH_overall,HH_conflict,HH_confab,AIH_overall,AIH_conflict,AIH_confab,accuracy,kappa,n_items_confusion
+no_filter,0,0.7823,0.8095,0.746,0.6327,0.6071,0.6667,0.6327,0.2674,49.0
+confidence_gte2,10,0.8047,0.8289,0.7692,0.6423,0.6125,0.6842,0.6889,0.386,45.0
+confidence_gte3,30,0.8351,0.8793,0.7692,0.6752,0.6667,0.6875,0.7179,0.4333,39.0
+confidence_weighted,0,0.8039,0.8295,0.7667,0.6599,0.6552,0.6667,,,

@@ -4,6 +4,7 @@ from the NarrativeXL dataset, extract an average embedding as the general "prior
 import pandas as pd
 import os, re, pickle
 import numpy as np
+from pathlib import Path
 from sentence_transformers import SentenceTransformer
 from transformers import AutoTokenizer, AutoModel
 from torch import Tensor
@@ -11,11 +12,15 @@ from torch import Tensor
 WINDOW_SIZE = 55
 col_sep = "###THISISOURUNIQUECOLUMNSEPARATORUNLIKELYTOBEENCOUNTEREDINANYBOOK###"
 line_sep = "###THISISOURUNIQUELINESEPARATORUNLIKELYTOBEENCOUNTEREDINANYBOOK###"
-basepath = 'C:/Users/hchen/Dropbox/PycharmProjects/false_mem/B. script_analysis/helper_files/'
-# TODO change these paths
-path1 = os.path.join(basepath,'NarrativeXL_DATA_Oct21_2023\TrueAndFalseSummaries\TestSet500')
-path2 = os.path.join(basepath,'NarrativeXL_DATA_Oct21_2023\TrueAndFalseSummaries\TrainSet1000')
-save_path = os.path.join(basepath,'narrativeXL_embed/all-mpnet-base-v2/')
+
+# NarrativeXL corpus (download separately — see README)
+NARRATIVEXL_ROOT = Path(os.environ.get('NARRATIVEXL_ROOT', 'NarrativeXL_DATA_Oct21_2023'))
+path1 = NARRATIVEXL_ROOT / 'TrueAndFalseSummaries' / 'TestSet500'
+path2 = NARRATIVEXL_ROOT / 'TrueAndFalseSummaries' / 'TrainSet1000'
+
+BASE_PATH = Path(__file__).resolve().parents[1]  # repo root
+save_path = BASE_PATH / 'semantic_features' / 'narrativeXL_embed' / 'mpnet'
+save_path.mkdir(parents=True, exist_ok=True)
 
 files_test = os.listdir(path1)
 files_train = os.listdir(path2)
@@ -50,41 +55,25 @@ def read_file(filename):
     return txt
 
 if __name__ == "__main__":
-    # test files
-    for ff in files_test:
-        filename = os.path.join(path1, ff)
-        if os.path.isfile(save_path + os.path.basename(filename).split('.')[0] + '_embed.pkl'):
-            print('skip ' + os.path.basename(filename))
-            continue
-        txt = read_file(filename)
-        txt = txt.replace('\\n', ' ')
-        txt = txt.replace('\\t', ' ')
-        txt = txt.replace('\\', ' ')
-        txt = txt.replace('\n', ' ')
-        txt = re.sub(' +', ' ', txt)
-        txt = txt.split()
-        txt = [' '.join(txt[i:i + WINDOW_SIZE]) for i in range(0, len(txt), WINDOW_SIZE)]
+    files_test = os.listdir(path1)
+    files_train = os.listdir(path2)
+    for source_dir, files in [(path1, files_test), (path2, files_train)]:
+        for ff in files:
+            filename = source_dir / ff
+            out_pkl = save_path / (Path(ff).stem + '_embed.pkl')
+            if out_pkl.exists():
+                print('skip ' + Path(ff).name)
+                continue
+            txt = read_file(filename)
+            txt = txt.replace('\\n', ' ')
+            txt = txt.replace('\\t', ' ')
+            txt = txt.replace('\\', ' ')
+            txt = txt.replace('\n', ' ')
+            txt = re.sub(' +', ' ', txt)
+            txt = txt.split()
+            txt = [' '.join(txt[i:i + WINDOW_SIZE]) for i in range(0, len(txt), WINDOW_SIZE)]
 
-        embeddings = embed_mpnet(txt)
+            embeddings = embed_mpnet(txt)
 
-        with open(os.path.join(save_path, os.path.basename(filename).split('.')[0] + '_embed.pkl'), 'wb') as f:
-            pickle.dump(embeddings, f)
-    # training files
-    for ff in files_train:
-        filename = os.path.join(path2, ff)
-        if os.path.isfile(save_path + os.path.basename(filename).split('.')[0] + '_embed.pkl'):
-            print('skip ' + os.path.basename(filename))
-            continue
-        txt = read_file(filename)
-        txt = txt.replace('\\n', ' ')
-        txt = txt.replace('\\t', ' ')
-        txt = txt.replace('\\', ' ')
-        txt = txt.replace('\n', ' ')
-        txt = re.sub(' +', ' ', txt)
-        txt = txt.split()
-        txt = [' '.join(txt[i:i + WINDOW_SIZE]) for i in range(0, len(txt), WINDOW_SIZE)]
-
-        embeddings = embed_mpnet(txt)
-
-        with open(os.path.join(save_path, os.path.basename(filename).split('.')[0] + '_embed.pkl'), 'wb') as f:
-            pickle.dump(embeddings, f)
+            with open(out_pkl, 'wb') as f:
+                pickle.dump(embeddings, f)
