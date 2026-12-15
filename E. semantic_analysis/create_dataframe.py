@@ -120,5 +120,5 @@ for j, (story_id) in enumerate(story_ids):
             n+=1
 
 df_all2 = df_all.merge(df_recalls_all, on=['story_id', 'par_id', 'event_id'],how='left')
-df_all2.to_excel(base_path+'/reviews/data/features_and_recalls.xlsx')
-# df_all.to_excel(base_path+'/reviews/data/features.xlsx')
+df_all2.to_excel(base_path+'/tables_figures/data/features_and_recalls.xlsx')
+# df_all.to_excel(base_path+'/tables_figures/data/features.xlsx')

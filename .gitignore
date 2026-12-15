@@ -186,3 +186,7 @@ Thumbs.db
 reviewer_reply_manifest.json
 reviewer_reply_manifest.json.tmp
 Reply Letter - Nature Comm (false mem) - compiled.docx
+
+# Claude Code local context files — not part of the public repo
+CLAUDE.md
+**/CLAUDE.md

@@ -1,0 +1,59 @@
+---
+title: "centrality"
+output: html_document
+---
+```{r}
+library("readxl")
+library("dplyr")
+library("emmeans")
+library("car")
+library("ggplot2")
+library("simr")
+options(warn=-1)
+pacman::p_load(svglite,ggbeeswarm,gridExtra,dplyr, ggpubr, car, ggeffects, ggplot2, knitr, lme4, readxl, tibble, afex, nonnest2, lmtest, cowplot)
+# function to reformat the lmer outcomes
+coef.format <- function(object) {
+  sc <- fixef(object)
+  se <- coef(summary(object))[,"Std. Error"]
+  result = data.frame(coef=sc, se=se)
+  result$lower = result$coef-result$se*1.96
+  result$upper = result$coef+result$se*1.96
+  result$upper<-format(round(result$upper,2),nsmall=2)
+  result$lower<-format(round(result$lower,2),nsmall=2)
+  result$coef<-format(round(result$coef,2),nsmall=2)
+  return(result)
+}
+```
+
+```{r}
+data = read_excel(here::here('tables_figures/data/features_and_recalls.xlsx'),.name_repair = "universal" )
+data$story_id = factor(data$story_id)
+data$par_id = factor(data$par_id)
+data$centrality = scale(data$centrality)
+data$prior = scale(data$prior)
+data$PPL_context = scale(data$PPL_context)
+  
+data <- data %>%
+  group_by(story_id) %>%
+  mutate(event_location = event_id / max(event_id)) %>%
+  ungroup()
+data$event_location = scale(data$event_location)
+data$length = scale(data$length)
+data$conflict = recode_data <- ifelse(is.na(data$conflict), NA, ifelse(data$conflict == 0, 1, ifelse(data$conflict == 1, 0, data$conflict)))
+
+# data filled na with 0
+#data_fill =  replace(data, is.na(data), 0)
+#data_fill =  as.data.frame(data_fill)
+```
+# Show that even if we don’t include inferences in verbatim recall it’s still driven by centrality. 
+```{r}
+data <- data[data$inference != 1 | is.na(data$inference), ]
+```
+# recall rate
+```{r}
+model_recall = glmer(recall ~ centrality+PPL_context+prior+length+event_location+(1|story_id)+(1|par_id), data = data,family = binomial(link = "logit"),control=glmerControl(optimizer="bobyqa"))
+summary(model_recall)
+anova(model_recall)
+coef.format(model_recall)
+```
+
