@@ -301,7 +301,7 @@ STORY_META_PATH = (
     "/Users/fadechen/Library/CloudStorage/"
     "GoogleDrive-phoebe.chen1117@gmail.com/.shortcut-targets-by-id/"
     "14iZ_JN0wChREEHamavoQ2TdAUcJAhlRm/false-mem/story_event_features/"
-    "extract_features_prior2.xlsx"
+    "extract_features_prior.xlsx"
 )
 EMB_FOLDER = (
     "/Users/fadechen/Dropbox/PycharmProjects/false_mem/C. main_analysis/"

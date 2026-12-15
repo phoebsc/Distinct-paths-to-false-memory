@@ -41,4 +41,4 @@ for j, story_id in enumerate(story_ids):
         n+=1
     embeddings.extend(story_embedding)
 np.save(project_root+'/reviews/data/extract_features_story_embeddings.npy', np.array(embeddings))
-df_prior.to_excel(project_root+'/reviews/data/extract_features_prior2.xlsx')
+df_prior.to_excel(project_root+'/reviews/data/extract_features_prior.xlsx')
