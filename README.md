@@ -23,10 +23,8 @@ narrative stimuli                              │
   → E. semantic_analysis/          build the master long-format table
                                        features_and_recalls.xlsx
                                    ────────────┤
-  → reviews/fig*/, tab*/           each folder produces one paper figure or table
+  → tables_figures/fig*/, tab*/           each folder produces one paper figure or table
 ```
-
-All downstream analysis reads **`reviews/data/features_and_recalls.xlsx`**.
 
 ## Folder guide
 
@@ -38,26 +36,26 @@ All downstream analysis reads **`reviews/data/features_and_recalls.xlsx`**.
 | `B. read_GPT_output/` | Merges per-participant classifier outputs into stacked NumPy arrays under `GPT_output/results_arrays/`. |
 | `C. human_validation/` | Analyzes `Exp1/` and `Exp2/` participant data for human validation of AI labels. |
 | `D. compute_semantic_features/` | Computes the three semantic features used in the LMM: `centrality`, similarity-to-narrative-corpus (`prior`), contextual surprisal (`PPL_context`). |
-| `E. semantic_analysis/` | `create_dataframe.py` builds `reviews/data/features_and_recalls.xlsx` — the canonical long-format table everything downstream reads. |
+| `E. semantic_analysis/` | `create_dataframe.py` builds `tables_figures/data/features_and_recalls.xlsx` — the canonical long-format table everything downstream reads. |
 | `F. semantic_analysis_variants/` | Rebuilds the master table with alternate embedding/LM model combinations. Produces Supplementary Table S5. |
 
-### Paper-figure code (`reviews/`)
+### Paper-figure code (`tables_figures/`)
 
 Each `fig*/` or `tab*/` subfolder produces **one paper figure or table**:
 
 | Folder | Paper artifact |
 |---|---|
-| `reviews/fig2_validation_classification/` | Figure 2 (validation + classification summary) |
-| `reviews/fig4_tab1_lmm/` | Figure 4 + Table 1 (GLMM betas + full coefficient table) |
-| `reviews/figS1_outcome_correlations/` | Supp Fig S1 (correlations among outcome rates) |
-| `reviews/figS2_predictor_correlations/` | Supp Fig S2 (correlations among semantic predictors) |
-| `reviews/tab_inference_removed/` | Supp table: LMM with inference-labeled sentences removed |
-| `reviews/tab_vif_diss/` | Supp tables: VIF diagnostics + multivariate dissociation |
-| `reviews/tab_order_context_preservation/` | Supp table: GPT-4o label stability under re-runs / shuffled context |
-| `reviews/tab_recency_primacy/` | Supp analysis: serial-position effects on recall |
-| `reviews/tab_narrativeXL_centroid_similarity/` | Supp tables: NarrativeXL embedding clustering + per-cluster centroid similarity |
+| `tables_figures/fig2_validation_classification/` | Figure 2 (validation + classification summary) |
+| `tables_figures/fig4_tab1_lmm/` | Figure 4 + Table 1 (GLMM betas + full coefficient table) |
+| `tables_figures/figS1_outcome_correlations/` | Supp Fig S1 (correlations among outcome rates) |
+| `tables_figures/figS2_predictor_correlations/` | Supp Fig S2 (correlations among semantic predictors) |
+| `tables_figures/tab_inference_removed/` | Supp table: LMM with inference-labeled sentences removed |
+| `tables_figures/tab_vif_diss/` | Supp tables: VIF diagnostics + multivariate dissociation |
+| `tables_figures/tab_order_context_preservation/` | Supp table: GPT-4o label stability under re-runs / shuffled context |
+| `tables_figures/tab_recency_primacy/` | Supp analysis: serial-position effects on recall |
+| `tables_figures/tab_narrativeXL_centroid_similarity/` | Supp tables: NarrativeXL embedding clustering + per-cluster centroid similarity |
 
-`reviews/data/features_and_recalls.xlsx` is the canonical table. `reviews/figures/` collects the rendered figure files.
+`tables_figures/data/features_and_recalls.xlsx` is the canonical table. 
 
 ### Experiments (human validation data)
 

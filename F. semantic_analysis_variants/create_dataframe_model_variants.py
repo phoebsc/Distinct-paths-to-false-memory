@@ -10,7 +10,7 @@ Variants produced:
      -> F.semantic_analysis_variants/data/features_and_recalls_USE_USE_pythia.xlsx
 
 Assumes the underlying feature files already exist in `semantic_features/`
-(built by `reviews/D. compute_semantic_features/2..4.*.py`). Uses GPT-4o
+(built by `tables_figures/D. compute_semantic_features/2..4.*.py`). Uses GPT-4o
 classifier outputs under `GPT_output/output_gpt4o/`, matching the canonical
 table.
 """
