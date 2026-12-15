@@ -26,21 +26,29 @@ Place these at `tables_figures/data/<filename>`:
 
 ## `tab_order_context_preservation/` subfolder manifest
 
-Produced by the four `.py` scripts that remain in
-`tables_figures/tab_order_context_preservation/` (classifier-stability
-experiment: 5 repeated GPT-4o runs + 5 order/context conditions on the Pie Man
-transcripts). Place the contents at
-`tables_figures/tab_order_context_preservation/<path>`.
+Classifier-stability experiment: 5 repeated GPT-4o runs + 5 order/context
+conditions on the Pie Man transcripts. Place the contents at
+`tables_figures/tab_order_context_preservation/<filename>`.
 
-### Aggregates (read by `results.ipynb`)
+Of these five aggregates, `results.ipynb` reads only
+`pieman_order_context_per_sentence.xlsx` and `pieman_order_context_summary.csv`
+to produce the supplementary figure/table. The other three carry the
+inter-run-agreement numbers reported in the paper text.
 
 | File | Size | Purpose |
 |---|---|---|
-| `pieman_consistency_comparison.xlsx` | 10 KB | Per-sentence decoded labels across the 5 identical re-runs — written by `memory_classification_task_consistency.py`. |
-| `pieman_decoded_comparison.xlsx` | 11 KB | Decoded labels aligned across all 5 runs — written by `decode_and_agreement.py`. |
-| `pieman_inter_run_agreement.csv` | 474 B | Pairwise inter-run agreement rates — written by `decode_and_agreement.py`. |
-| `pieman_order_context_per_sentence.xlsx` | 16 KB | Per-sentence labels under the 5 order/context conditions (A_k0, D_k1, D_k10, B_shuffled, C_reverse) — written by `order_context_analyze.py`. |
-| `pieman_order_context_summary.csv` | 2.2 KB | Condition-level summary of agreement with the production run — written by `order_context_analyze.py`. |
+| `pieman_order_context_per_sentence.xlsx` | 16 KB | Per-sentence labels under the 5 order/context conditions (A_k0, D_k1, D_k10, B_shuffled, C_reverse). Written by `order_context_analyze.py`. **Read by `results.ipynb`.** |
+| `pieman_order_context_summary.csv` | 2.2 KB | Condition-level summary of agreement with the production run. Written by `order_context_analyze.py`. **Read by `results.ipynb`.** |
+| `pieman_consistency_comparison.xlsx` | 10 KB | Per-sentence decoded labels across the 5 identical re-runs. Written by `memory_classification_task_consistency.py`; source of the inter-run-agreement numbers in the paper. |
+| `pieman_decoded_comparison.xlsx` | 11 KB | Decoded labels aligned across all 5 runs. Written by `decode_and_agreement.py`. |
+| `pieman_inter_run_agreement.csv` | 474 B | Pairwise inter-run agreement rates. Written by `decode_and_agreement.py`. |
+
+Regenerating these aggregates from scratch requires raw GPT-4o classifier
+outputs (not included in this bundle): the 5 runs × 24 subjects for the
+consistency analysis, and the 5 conditions × 3 subjects for the
+order/context analysis. Rerunning `memory_classification_task_consistency.py`
+and `order_context_runner.py` with the Pie Man recall transcripts from OSF
+(`exp1/`) recreates them.
 
 ## Figure/table coverage
 
@@ -51,5 +59,5 @@ transcripts). Place the contents at
 | Supp Fig S1 (outcome correlations) | `features_and_recalls.xlsx` |
 | Supp Fig S2 (predictor correlations) | `features_and_recalls.xlsx` |
 | Supp Table — NarrativeXL centroid similarity | `features_and_recalls_with_centroid_similarity.xlsx`, `extract_features_prior.xlsx`, `extract_features_story_embeddings.npy`, `story_event_closest_centroid.csv` |
-| Supp Table — classifier stability (`tab_order_context_preservation`) | everything in the `tab_order_context_preservation/` subfolder |
+| Supp Table — classifier stability (`tab_order_context_preservation`) | `pieman_order_context_per_sentence.xlsx` + `pieman_order_context_summary.csv` (for `results.ipynb`); the other 3 files back the inter-run-agreement numbers in the paper text |
 | Other supp tables (`tab_inference_removed`, `tab_vif_diss`, `tab_recency_primacy`) | `features_and_recalls.xlsx` |
