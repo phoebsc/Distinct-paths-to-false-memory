@@ -1,0 +1,13 @@
+metric,value,n_usable_cells
+H-H overall,0.8047,128
+H-H R1 vs R2,0.875,
+H-H R1 vs R3,0.766,
+H-H R2 vs R3,0.7805,
+H-H confab,0.7692,
+H-H conflict,0.8289,
+AI-H overall,0.6423,137
+AI-H R1,0.625,
+AI-H R2,0.7073,
+AI-H R3,0.6042,
+AI-H confab,0.6842,
+AI-H conflict,0.6125,

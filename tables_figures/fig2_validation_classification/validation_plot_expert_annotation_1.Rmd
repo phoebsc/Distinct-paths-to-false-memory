@@ -1,0 +1,68 @@
+```{r}
+# Expert Annotation 1 validation: human-human vs human-AI agreement on Pieman recall sentences
+# Unfiltered data (no confidence-based masking) from data_analysis_expert_annotation_1.ipynb
+library(ggplot2)
+library(dplyr)
+library(scales)
+
+title_size <- 8
+x_text_size <- 6.5
+label_size <- 7
+legend_text_size <- 7
+annotation_size <- 6 * 0.3528
+annotation_vertical <- -1
+error_line <- 0.3
+line_thickness <- 0.3
+response_labels_open = c('Correct','False')
+
+# Unfiltered values from Expert Annotation 1 (Pieman, 3 expert raters, 30 items)
+#   Correct  (false_mem=False, n=15): H-H = 0.689 (SE 0.089), AI-H = 0.800 (SE 0.063)
+#   False    (false_mem=True,  n=15): H-H = 0.867 (SE 0.071), AI-H = 0.933 (SE 0.036)
+data_open <- data.frame(
+  Task = rep(c("Open-ended Task"), each = 4),
+  Comparison = rep(c("Inter-subject", "Subject-AI"), each = 2),
+  Type = rep(response_labels_open, times = 2),
+  Agreement = c(0.689, 0.867, 0.800, 0.933),
+  Error     = c(0.089, 0.071, 0.063, 0.036)
+)
+
+data_open <- data_open %>%
+  mutate(
+    Comparison = factor(Comparison, levels = c("Inter-subject", "Subject-AI")),
+    Type       = factor(Type,       levels = response_labels_open)
+  )
+
+p1 = ggplot(data_open, aes(x = Type, y = Agreement, fill = Comparison)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_errorbar(aes(ymin = Agreement - Error,
+                    ymax = Agreement + Error),
+                position = position_dodge(width = 0.8),
+                width = 0.2,
+                size = error_line) +
+  facet_wrap(~Task, scales = "free_x") +
+  scale_y_continuous(limits = c(0, 1), labels = number_format(accuracy = 0.01), expand = c(0,0)) +
+  scale_fill_manual(values = c(
+    'Inter-subject' = "#495057",
+    'Subject-AI'    = "#adb5bd"
+  )) +
+  labs(x = NULL, y = "Agreement") +
+  theme_classic() +
+  theme(
+    axis.text.x      = element_text(size = label_size),
+    axis.text.y      = element_text(size = x_text_size),
+    axis.title.y     = element_text(size = label_size),
+    legend.title     = element_blank(),
+    legend.text      = element_text(size = legend_text_size),
+    strip.background = element_blank(),
+    strip.text       = element_text(size = title_size),
+    legend.position  = "none",
+    axis.line  = element_line(linewidth = line_thickness),
+    axis.ticks = element_line(linewidth = line_thickness)
+  )
+p1
+```
+
+```{r}
+ggsave(plot = p1, width = 1.85, height = 1.9, dpi = 300, device = "svg",
+       filename = here::here("tables_figures/figures/validation_expert_annotation_1.svg"))
+```

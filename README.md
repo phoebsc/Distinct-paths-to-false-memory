@@ -4,6 +4,8 @@ Analysis pipeline for [*Distinct paths to false memory revealed in hundreds of n
 
 ## Installation
 
+The analyses were run under Python 3.9 (pinned in `.python-version` and `pyproject.toml`).
+
 ```sh
 uv sync
 ```
@@ -57,16 +59,16 @@ Each `fig*/` or `tab*/` subfolder produces **one paper figure or table**:
 
 `tables_figures/data/features_and_recalls.xlsx` is the canonical table. 
 
-### Experiments (human validation data)
+### Validation experiments and expert annotations (human data)
 
-| Folder | Paper label | OSF location |
+| Folder | Paper label | OSF folder ([osf.io/cmxae](https://osf.io/cmxae/)) |
 |---|---|---|
-| `Exp1/` | Experiment 1 (online open-ended) | `osf.io/cmxae/exp1/` |
-| `Exp2/` | Experiment 2 (online comprehension) | `osf.io/cmxae/exp2/` |
-| `Exp3A/` | Experiment 3A (expert open-ended) | `osf.io/cmxae/exp3a/` |
-| `Exp3B/` | Experiment 3B (expert 2AFC factual vs. confab) | `osf.io/cmxae/exp3b/` |
+| `Exp1/` | Experiment 1 (online open-ended) | `Experiment_1/` |
+| `Exp2/` | Experiment 2 (online comprehension) | `Experiment_2/` |
+| `expert_annotation_1/` | Expert Annotation 1 (expert open-ended) | `Expert_annotation_1/` |
+| `expert_annotation_2/` | Expert Annotation 2 (expert 2AFC factual vs. confab) | `Expert_annotation_2/` |
 
-Each `Exp*/data/` is empty in the repo — download the ratings JSON from OSF and place it there. See each `Exp*/data/README.md`.
+Each `Exp*/data/` and `expert_annotation_*/data/` folder is empty in the repo — download the ratings JSON from OSF and place it there. See the `data/README.md` in each folder.
 
 ### Data folders (checked into the repo)
 

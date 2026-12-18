@@ -2,7 +2,7 @@
 
 This folder holds the analysis-input files that `tables_figures/figN_*/` and
 `tables_figures/tabN_*/` scripts read. To keep the public repository lean, the
-data are hosted on [OSF](https://osf.io/cmxae/) rather than checked in.
+data are hosted on [OSF](https://osf.io/cmxae/) (folder `Analyzed_data_sheets/`) rather than checked in.
 
 ## Usage
 
@@ -63,7 +63,7 @@ outputs (not hosted on OSF): the 5 runs × 24 subjects for the consistency
 analysis, and the 5 conditions × 3 subjects for the order/context analysis.
 Rerunning `memory_classification_task_consistency.py` and
 `order_context_runner.py` with the Pie Man recall transcripts from OSF
-(`exp1/`) recreates them.
+(`Experiment_1/`) recreates them.
 
 ## Figure/table coverage
 
