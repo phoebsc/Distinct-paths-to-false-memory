@@ -1,0 +1,13 @@
+metric,value,note
+H-H overall (weighted),0.8039,"weighted by mean(conf_r1,conf_r2)/4"
+H-H R1 vs R2 (weighted),0.8633,
+H-H R1 vs R3 (weighted),0.772,
+H-H R2 vs R3 (weighted),0.7745,
+H-H confab (weighted),0.7667,
+H-H conflict (weighted),0.8295,
+AI-H overall (weighted),0.6599,weighted by conf_human/4
+AI-H R1 (weighted),0.6506,
+AI-H R2 (weighted),0.7239,
+AI-H R3 (weighted),0.6099,
+AI-H confab (weighted),0.6667,
+AI-H conflict (weighted),0.6552,

@@ -193,3 +193,8 @@ CLAUDE.md
 
 # OSF data bundle (staging area for files hosted on https://osf.io/cmxae/; see tables_figures/data/README.md)
 tables_figures/data/osf_bundle/
+# Raw rating data downloaded from OSF (https://osf.io/cmxae/) — never commit
+Exp1/data/*.json
+Exp2/data/*.json
+expert_annotation_1/data/*.json
+expert_annotation_2/data/*.json
